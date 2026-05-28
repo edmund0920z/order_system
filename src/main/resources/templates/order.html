@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>產品訂購</title>
+    <style>
+         body{
+            font-family:Arial, sans-serif;
+            margin:40px;
+            background-color:#f8f9fa;
+         }
+         .container{
+            max-width:800px; /*訂購頁面比較寬，稍微調大*/
+            margin:auto;
+            background:white;
+            padding:30px;
+            border-radius:8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+         }
+         h2{
+            text-align:center;
+            color:#333;
+            margin-bottom: 25px;
+         }
+         /*統一的按鈕基底*/
+         .btn{
+            padding: 10px 20px;
+            font-size:15px;
+            color:white;
+            border:none;
+            border-radius: 4px;
+            font-weight:bold;
+            cursor:pointer;
+            transition:background 0.2s;
+         }
+         .btn-submit{
+            background-color:#28a745;
+            width:100%;
+            padding:12px;
+            font-size:16px;
+            margin-top:20px;
+         }
+         .btn-submit:hover{
+            background-color: #218838;
+         }
+         .btn-back{
+            background-color: #6c757d;
+            margin-bottom: 15px;
+         }
+         .btn-back:hover{
+            background-color: #5a6268;
+         }
+
+         /*表格優化*/
+         table{
+            width:100%;
+            border-collapse: collapse;
+            margin-top:15px;
+            background-color: #fff;
+         }
+         th{
+            background-color: #f2f2f2;
+            color:#333;
+            font-weight:bold;
+            padding:12px;
+            border:1px solid #ddd;
+            text-align:center;
+         }
+         td{
+            padding:12px;
+            border:1px solid #ddd;
+            text-align:center;
+         }
+         input[type="number"]{
+            width:80px;
+            padding:6px 10px;
+            text-align:center;
+            border:1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+         }        
+    </style>
+</head>
+<body>
+    <div class="container">
+        <button onclick="window.location.href='/api/v1/customer/welcome'" class="btn btn-back">返回會員中心</button>
+        <h2>產品訂購</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>產品名稱</th>
+                    <th>產品價格</th>
+                    <th>購買數量</th>
+                    <th>小計</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="p:${products}" class="product-row" th:data-id="${p.productId}">
+                    <td th:text="${p.productName?:(p.name?:'')}">產品名稱</td>
+                    <td style="text-align:right;" th:text="${p.price}" th:data-price="${p.price}" class="product-price">0</td>
+
+                    <td style="text-align: center;">
+                        <input type="number" class="product-quantity" value="0" min="0" oninput="calculateSubtotal(this)">
+                    </td>
+
+                    <td style="text-align: right; color: #d9534f; font-weight: bold;" class="product-subtotal">0</td>
+                </tr>
+            </tbody>
+        </table>
+        <button onclick="submitOrder()" class="btn btn-submit">確認下單</button>
+   </div>
+   <script th:inline="javascript">
+        //當使用者變更數量時，即時計算該列表的小記
+        function calculateSubtotal(input){
+            const row =input.closest('.product-row');
+            const price =parseFloat(row.querySelector('.product-price').getAttribute('data-price')) || 0;
+            const quantity =parseInt(input.value) || 0;
+
+            //記算小記並更新至該列
+            const subtotalCell =row.querySelector('.product-subtotal');
+            subtotalCell.textContent =price*quantity;
+        }
+        //送出訂單資料
+        async function submitOrder(){
+            const orderData =[];
+            const rows =document.querySelectorAll('.product-row');
+
+            rows.forEach(row=>{
+                const quantity=parseInt(row.querySelector('.product-quantity').value) ||0;
+
+                //只收集數量大於 0 的商品
+                if(quantity > 0){
+                    const productId =row.getAttribute('data-id');
+
+                    orderData.push({
+                        productId:productId,
+                        quantity:quantity
+                    });
+                }
+            });
+            //防呆防空檢查
+            if(orderData.length ===0){
+                alert("請至少選擇一個商品!");
+                return;
+            }
+            try{
+                //使用原生fetch 發送 POST 請求
+                const response =await fetch('/api/v1/order/createPage', {
+                    method:'POST',
+                    headers:{
+                        'Content-Type' : 'application/json'
+                    },
+                    body:JSON.stringify({cartItem:orderData})
+                });
+                //讀取後端回傳的文字訊息
+                const resultText =await response.text();
+                if(response.ok){
+                    alert(resultText);
+                    //下單成功後自動跳轉至明細頁面
+                    window.location.href ='/api/v1/order/history';
+                }else{
+                    //處理後端拋出的錯誤狀態碼
+                    alert(resultText || "下單失敗!");
+                }
+            }catch(error){
+                console.error("錯誤資訊:", error);
+                alert("下單失敗!");
+            }
+        }
+   </script>   
+</body>
+</html>

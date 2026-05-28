@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>員工登入</title>
+    <style>
+         /*統一全域背景與字型*/
+        body{
+            font-family: Arial, sans-serif;
+            margin:40px;
+            background-color: #f8f9fa;
+        }
+        /*統一容器樣式*/
+        .container{
+            max-width: 450px; 
+            margin:80px auto; /*登入框比註冊框矮，稍微再往下挪一點，視覺比例更完美*/
+            background:white;
+            padding:40px;
+            border-radius:8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .page-title{
+            font-size:26px;
+            font-weight: bold;
+            margin-bottom:30px;
+            color:#333;
+            text-align:center;
+        }
+        /*表單輸入框優化*/
+        .form-group{
+            margin-bottom: 20px;
+        }
+        .form-label{
+            display: block;
+            margin-bottom: 8px;
+            font-weight:bold;
+            color:#495057;
+        }
+        .form-control{
+            width:100%;
+            padding:12px;
+            font-size:15px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            box-sizing:border-box;
+            transition:border-color 0.15s ease-in-out;
+        }
+        .form-control:focus{
+            border-color: #80bdff;
+            outline:0;
+            box-shadow: 0 0 0 0.2rem rgba(0,123,225,.25); /*點擊時有精緻的淡藍色光暈*/
+        }
+        /*統一按鈕基礎樣式與群組排版*/
+        .btn-group{
+            display: flex;
+            gap:15px;
+            margin-top:30px;
+        }
+        .btn{
+            flex:1;
+            padding:12px;
+            font-size:16px;
+            color:white;
+            border:none;
+            border-radius: 4px;
+            font-weight:bold;
+            cursor:pointer;
+            transition:background 0.2s;
+            text-align:center;
+        }
+        /*登入按鈕*/
+        .btn-primary{
+            background-color: #28a745;
+        }
+        .btn-primary:hover{
+            background-color: #218838;
+        }
+        /*取消按鈕*/
+        .btn-secondary{
+            background-color: #6c757d;
+        }
+        .btn-secondary:hover{
+            background-color: #5a6268;
+        }
+        /*誤誤訊息與底部連結樣式*/
+        .error-message{
+            color:#dc3545;
+            font-weight:bold;
+            margin-top: 15px;
+            text-align:center;
+            font-size:14px;
+        }
+        .switch-link{
+            display: block;
+            text-align: center;
+            margin-top: 25px;
+            color:#007bff;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .switch-link:hover{
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="page-title">員工登入</div>
+        <form th:action="@{/api/v1/admin/doEmpLgn}" method="post">
+            <div class="form-group">
+                <label class="form-label">員工帳號</label>
+                <input type="text" name="account" class="form-control" placeholder="請輸入帳號" required> 
+            </div>
+            <div class="form-group">
+                <label class="form-label">員工密碼</label>
+                <input type="password" name="password" class="form-control" placeholder="請輸入密碼" required> 
+            </div>
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">登入</button>
+                <button type="reset" class="btn btn-secondary">取消</button>
+            </div>
+        </form>
+        <a th:href="@{/api/v1/admin/empReg}" class="switch-link">還沒有帳號？去註冊</a>
+    </div>
+</body>
+</html>
+

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Tw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>修改產品</title>
+    <style>
+        /*統一全域背景與字型*/
+        body{
+            font-family: Arial, sans-serif;
+            margin:40px;
+            background-color: #f8f9fa;
+        }
+        /*統一容器樣式*/
+        .container{
+            max-width: 500px;
+            margin:auto;
+            background:white;
+            padding:30px;
+            border-radius:8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .page-title{
+            font-size:24px;
+            font-weight: bold;
+            margin-bottom:25px;
+            color:#333;
+            text-align:center;
+        }
+        /*表單輸入框優化*/
+        .form-group{
+            margin-bottom: 20px;
+        }
+        .form-label{
+            display: block;
+            margin-bottom: 8px;
+            font-weight:bold;
+            color:#495057;
+        }
+        .form-control{
+            width:100%;
+            padding:10px;
+            font-size:14px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            box-sizing:border-box;
+            transition:border-color 0.15s ease-in-out;
+        }
+        .form-control:focus{
+            border-color: #80bdff;
+            outline:0;
+        }
+        textarea.form-control{
+            resize:vertical;
+            min-height:100px;
+        }
+        /*統一按鈕基礎樣式*/
+        .btn-group{
+            display: flex;
+            gap:15px;
+            margin-top:25px;
+        }
+        .btn{
+            flex:1;
+            padding:12px;
+            font-size:16px;
+            border:none;
+            border-radius: 4px;
+            font-weight:bold;
+            cursor:pointer;
+            transition:background 0.2s;
+            text-align:center;
+        }
+        /*確認儲存按鈕*/
+        .btn-warning{
+            background-color: #ffc107;
+            color:#212529;
+        }
+        .btn-warning:hover{
+            background-color: #ffc107;
+            color:#212529;
+        }
+        /*返回列表按鈕*/
+        .btn-secondary{
+            background-color: #6c757d;
+            color:white;
+        }
+        .btn-secondary:hover{
+            background-color: #5a6268;
+            color:white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="page-title">修改產品</div>
+
+        <form th:action="@{/api/v1/product/save}" th:object="${product}" method="post">
+            <div class="form-group">
+                <label class="form-label">產品名稱</label>
+                <input type="text" th:field="*{productName}" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">價格</label>
+                <input type="number" step="0.01" th:field="*{price}" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">庫存</label>
+                <input type="number" th:field="*{stock}" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">產品描述</label>
+                <textarea th:field="*{description}" class="form-control"></textarea>
+            </div>
+            <div class="btn-group">
+                <button type="submit" class="btn btn-warning">確認修改</button>
+                <button type="button" class="btn btn-secondary" th:onclick="|window.location.href='@{/api/v1/product/list}'|">返回列表</button>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>會員中心</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.16.0/dist/axios.min.js"></script>
+    <style>
+        body{
+            font-family:Arial, 
+            sans-serif; 
+            margin:40px; 
+            background-color: #f8f9fa;
+        }
+        .container{
+            position: relative;
+            max-width:600px; 
+            margin:auto; 
+            background:white; 
+            padding:30px; 
+            border-radius: 8px; 
+            box-shadow: 0 0 10px rgba(0,0,0,0.1); 
+            text-align:center; 
+        }
+        .btn-group{
+            margin-top:30px; 
+            display:flex; 
+            justify-content:center; 
+            gap:20px; 
+        }
+        .btn{
+            padding:12px 24px; 
+            font-size:16px; 
+            color:white;
+            border:none; 
+            border-radius: 4px; 
+            font-weight: bold; 
+            cursor:pointer; 
+            transition:background 0.2s;
+        }
+        .btn-order{
+            background-color: #28a745;
+        }
+        .btn-order:hover{
+            background-color: #218838;
+        }
+        .btn-history{
+            background-color: #007bff;
+        }
+        .btn-history:hover{
+            background-color: #0069d9;
+        }
+        .btn-logout{
+            position:absolute;
+            top: 20px;
+            right: 20px;
+            float: right;
+            background-color: #e74c3c;
+            color: white;
+            border:none;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            transition: backgorud-color 0.2s;
+        }
+        .btn-logout:hover{
+            background-color: #c0392b;
+        }
+    </style>
+</head>
+<body>
+    <div id="app" class="container">
+        <h1>歡迎回來，<span>${userName}</span></h1>
+        <p>您已成功登入系統，請選擇您要執行的操作:</p>
+
+        <div class="btn-group">
+            <button @click="goToPage('/api/v1/order/create')" class="btn btn-order">
+                前往商品訂購
+            </button>
+            <button @click="goToPage('/api/v1/order/history')" class="btn btn-history">
+                查看訂單明細
+            </button>           
+        </div>
+            <button @click="handleLogout" class="btn btn-logout">
+                登出系統
+            </button>
+    </div>
+    <script>
+        const {createApp, ref} =Vue;
+        createApp({
+            setup(){
+                //利用Thymeleaf inline語法，在網頁渲染時直接把後端名字安全地寫入 Vue 變數
+                //如果後端沒有傳資料，預設顯示 "會員"
+                const userName = ref(/*[[${customer != null? customer.userName:'會員'}]]*/ '會員');
+
+                //定義跳轉頁面的方法
+                const goToPage =(url) =>{
+                    window.location.href=url; //利用瀏覽器原生 BOM 物件進行網址跳轉
+                };
+
+                //手動登出
+                const handleLogout =()=>{
+                    if(confirm("確定要登出系統嗎？")){
+                        goToPage('/api/v1/customer/login');
+                    }
+                };
+                return{
+                    userName,
+                    goToPage,
+                    handleLogout
+                };
+            },
+            //變更 Vue 的插值符號，避免與 Thymeleaf 衝突
+            delimiters:['${','}']
+        }).mount('#app');
+    </script>
+</body>
+</html>

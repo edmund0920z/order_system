@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>訂單紀錄</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.16.0/dist/axios.min.js"></script>
+    <style>
+         body{
+            font-family:Arial, sans-serif;
+            margin:40px;
+            background-color:#f8f9fa;
+         }
+         .container{
+            max-width:850px;
+            margin:auto;
+            background:white;
+            padding:30px;
+            border-radius:8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+         }
+         h2{
+            text-align:center;
+            color:#333;
+            margin-bottom: 25px;
+         }
+         /*統一的按鈕基底*/
+         .btn{
+            padding: 8px 16px;
+            font-size:14px;
+            color:white;
+            border:none;
+            border-radius: 4px;
+            font-weight:bold;
+            cursor:pointer;
+            transition:background 0.2s;
+         }
+         .btn-back{
+            background-color: #6c757d;
+            margin-bottom: 15px;
+         }
+         .btn-back:hover{
+            background-color: #5a6268;
+         }
+         .btn-detail{
+            background-color: #007bff;
+         }
+         .btn-detail:hover{
+            background-color: #0069d9;
+         }
+         .btn-delete{
+            background-color: #dc3545;
+            margin-left:5px;
+         }
+         .btn-delete:hover{
+            background-color: #bd2130;
+         }
+
+         /*表格優化*/
+         table{
+            width:100%;
+            border-collapse: collapse;
+            margin-top:15px;     
+         }
+         th{
+            background-color: #f2f2f2;
+            color:#333;
+            font-weight:bold;
+            padding:12px;
+            border:1px solid #ddd;
+            text-align:center;
+         }
+         td{
+            padding:12px;
+            border:1px solid #ddd;
+            text-align:center;
+         }
+
+         /*展開的內嵌明細小表格風格*/
+         .detail-box{
+            background-color: #fafafa;
+            padding:15px;
+            border-radius: 4px;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.05);
+         }
+         .nested-table th{
+            background-color: #e9ecef;
+         }   
+    </style>
+</head>
+<body>
+   <div id="app" class="container">
+    <button @click="goToPage('/api/v1/customer/welcome')" class="btn btn-back">返回會員中心</button>
+    <h2 style="margin-top: 20px;">我的訂單</h2>
+    
+    <div v-if="orders.length === 0" style="text-align: center; color: #777; margin: 30px 0;">
+        目前尚無任何訂單紀錄。
+    </div>
+    
+    <div v-else>
+        <table class="main-table">
+            <thead>
+                <tr>
+                    <th>訂單編號</th>
+                    <th>下單日期</th>
+                    <th>總金額</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            
+            <tbody>
+                <template v-for="order in orders" :key="order.productId">
+                    <tr>
+                        <td><strong>{{ order.productId ||order.orderId }}</strong></td>
+                        <td>{{ formatDate(order.orderDate) }}</td>
+                        <td>${{ order.totalPrice }}</td>                       
+                        <td>
+                            <button @click="fetchOrderDetail(order)" class="btn btn-detail">
+                                {{ order.show ? '隱藏明細' : '查看明細' }}
+                            </button>
+                            <button @click="deleteOrder(order.orderId)" class="btn btn-delete">
+                                刪除項目
+                            </button>
+                        </td>
+                    </tr>
+                    
+                    <tr v-if="order.show">
+                        <td colspan="4">
+                            <div class="detail-box">
+                                <table class="nested-table">
+                                    <thead>
+                                        <tr>
+                                            <th>產品名稱</th>
+                                            <th>單價</th>
+                                            <th>數量</th>
+                                            <th>小計</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="detail in order.items" :key="detail.orderDetailId || detail.productId">
+                                            <td>{{ detail.product ? detail.product.productName :'無產品名稱' }}</td>
+                                            <td>${{ detail.unitPrice }}</td>
+                                            <td>{{ detail.quantity }}</td>
+                                            <td>${{ detail.unitPrice * detail.quantity }}</td>
+                                        </tr>
+                                        <tr v-if="!order.items || order.items.length === 0">
+                                            <td colspan="4" style="text-align: center; color: #999;">暫無明細項目</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </td>
+                    </tr>
+                </template>
+            </tbody>
+        </table>
+    </div>
+</div>
+<script>
+    const { createApp, ref, onMounted } = Vue;
+
+    createApp({
+        setup() {
+            const orders = ref([]);
+
+            // 撈取主列表
+            const fetchOrders = async () => {
+                try {
+                    const response = await axios.get('/api/v1/order/order_history');
+                    console.log("後端主列表資料：", response.data);
+
+                    const serverOrders = Array.isArray(response.data) ? response.data : [];
+                    
+                    orders.value = serverOrders.map(order => ({
+                        ...order,
+                        items: order.items || [], 
+                        show: false               
+                    }));
+                } catch (error) {
+                    console.error("無法取得產品清單：", error);
+                    alert("無法取得主列表資料");
+                }
+            };
+
+            // 撈取詳細資料
+            const fetchOrderDetail = async (order) => {
+                // 如果已經有緩存資料，直接切換開關即可，不重複敲 API
+                if (order.items !== undefined && order.items.length >= 0 && order.hasOwnProperty('itemsLoaded')) {
+                    order.show = !order.show;
+                    return;
+                }
+                
+                try {
+                    const response = await axios.get(`/api/v1/order/order_detail/${order.orderId}`);
+                    console.log("明細 API 回傳資料：", response.data);
+
+                    // 解析後端回傳的明細陣列
+                    let detailData =Array.isArray(response.data) ? response.data : [response.data];
+
+                    Object.assign(order, {
+                        items: detailData,
+                        show: true,
+                        itemsLoaded:true //標記這筆訂單已經敲過後端撈明細了
+
+                    });
+                } catch (error) {
+                    console.error("無法取得明細：", error);
+                    // 發生錯誤時的防呆，依然允許切換開關
+                    order.items = []; // 給予空陣列避免下次又敲 API
+                    order.show = !order.show;
+                }
+            };
+
+            // 刪除功能
+            const deleteOrder = async (orderId) => {
+                if (!confirm(`確定要刪除項目編號 #${orderId} 嗎？`)) {
+                    return;
+                }
+                try {
+                    const response = await axios.delete(`/api/v1/order/order_delete/${orderId}`);
+                    alert(response.data || "刪除成功！");
+                    fetchOrders(); 
+                } catch (error) {
+                    console.error("刪除失敗：", error);
+                    alert(error.response ?.data?.message || error.response?.data || "刪除失敗！");
+                }
+            };
+
+            const goToPage = (url) => {
+                window.location.href = url;
+            };
+
+            onMounted(() => {
+                fetchOrders();
+            });
+
+            const formatDate =(dateStr)=>{
+                if (!dateStr)
+                    return '';
+                const formattedStr =dateStr.replace('T', ' ').split('.')[0].replace(/-/g, '/');
+
+                const date =new Date(dateStr);
+                if(isNaN(date.getTime())){
+                    return dateStr.replace('T', ' ').slice(0, 16);
+                }
+                const yyyy =date.getFullYear();
+                const mm =String(date.getMonth()+1).padStart(2, '0');
+                const dd =String(date.getDate()).padStart(2, '0');
+                const hh =String(date.getHours()).padStart(2, '0');
+                const min =String(date.getMinutes()).padStart(2, '0');
+                return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+            };
+
+            return {
+                orders,
+                fetchOrderDetail,
+                deleteOrder,
+                goToPage,
+                formatDate
+            };
+        }
+    }).mount('#app');
+   </script>
+</body>
+</html>

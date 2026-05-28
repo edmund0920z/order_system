@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-Tw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>所有會員訂單明細</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.16.0/dist/axios.min.js"></script>
+    <style>
+        body{
+            font-family: Arial, sans-serif;
+            background-color: #f8f9fa;
+            padding: 20px;
+        }
+        .container { 
+            background: #fff; 
+            padding: 30px;
+            border-radius: 8px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            position: relative; 
+        }
+        .page-title { 
+            font-size: 24px; 
+            font-weight: bold; 
+            margin-bottom: 20px; 
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 20px; 
+        }
+        th, td { 
+            border: 1px solid #dee2e6; 
+            padding: 12px; 
+            text-align: center; 
+        }
+        th { 
+            background-color: #343a40; 
+            color: white; 
+        }
+        tr:nth-child(even) { 
+            background-color: #f2f2f2; 
+        }
+        .btn-back { 
+            position: absolute; 
+            top: 30px; 
+            right: 30px; 
+            background-color: #6c757d; 
+            color: white; 
+            border: none; 
+            padding: 6px 12px; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            text-decoration: none; 
+        }
+        .loading { 
+            text-align: center; 
+            padding: 20px; 
+            font-size: 18px; 
+            color: #666; 
+        }
+    </style>
+</head>
+<body>
+    <div id="app" class="container">
+    <button type="button" @click="goToProductList" class="btn-back">返回產品列表</button>
+    
+    <div class="page-title">所有會員訂單明細列表</div>
+
+    <div v-if="loading" class="loading">資料載入中，請稍候...</div>
+
+    <table v-else>
+        <thead>
+            <tr>
+                <th>訂單編號</th>
+                <th>會員編號</th>
+                <th>訂單日期</th>
+                <th>狀態</th>
+                <th>明細編號</th>
+                <th>商品編號</th>
+                <th>數量</th>
+                <th>單價</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr v-for="detail in detailsList" :key="detail.detailid">
+                <td>{{ detail.orderId }}</td>
+                <td>{{ detail.customerId }}</td>
+                <td>{{ formatDate(detail.orderDate) }}</td>
+                <td>{{ detail.status }}</td>
+                <td>{{ detail.detailId }}</td>
+                <td>{{ detail.productId }}</td>
+                <td>{{ detail.quantity }}</td>
+                <td>{{ detail.unitPrice }}</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+<script>
+    const { createApp, ref, onMounted } = Vue;
+
+    createApp({
+        setup() {
+            // 定義響應式變數
+            const detailsList = ref([]);
+            const loading = ref(true);
+
+            // 取得後端 API 資料
+            const fetchOrderDetails = async () => {
+                try {
+                    const response = await axios.get('/api/v1/admin/details_data');
+                    detailsList.value = response.data;
+                } catch (error) {
+                    console.error("資料讀取失敗:", error);
+                    alert("無法取得訂單明細資料");
+                } finally {
+                    loading.value = false;
+                }
+            };
+
+            // 格式化日期格式 (把後端丟過來的 ISO 時間整理成好看的樣子)
+            const formatDate = (dateStr) => {
+                if (!dateStr) return '';
+                const date = new Date(dateStr);
+                return date.toLocaleString('zh-TW', { hour12: false });
+            };
+
+            // 跳轉路由
+            const goToProductList = () => {
+                window.location.href = '/api/v1/admin/dashboard';
+            };
+
+            // 生命週期鉤子：網頁掛載完成後自動觸發 API 撈取資料
+            onMounted(() => {
+                fetchOrderDetails();
+            });
+
+            return {
+                detailsList,
+                loading,
+                formatDate,
+                goToProductList
+            };
+        }
+    }).mount('#app');
+</script>
+    
+</body>
+</html>
